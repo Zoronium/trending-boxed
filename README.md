@@ -6,12 +6,9 @@ The top GitHub Trending repo of every week since November 2018, as 1990s softwar
 Open `index.html`, or run `python -m http.server 8000`.
 
 ## Deploy
-1. Push to a GitHub repo with `main` as the default branch.
-2. In Settings > Pages, set the source to **GitHub Actions**.
-3. Fill in the name and contact in `privacy.html` and the public PostHog project key (`phc_...`) in `consent.js`. The deploy stops until you do.
-4. For your own domain, enter it in Settings > Pages, then add a `CNAME` record from the subdomain to `<user>.github.io`.
+Pushing to `main` runs the tests, then moves the `live` branch. The web server copies `live` every 15 minutes, so a failed test never goes live. The workflow also adds each finished week and refreshes star counts.
 
-The workflow adds each finished week and refreshes star counts.
+To host your own copy, serve `index.html`, `privacy.html`, `consent.js`, `shelf.js`, `data.js` and `fonts/` from any static host, and put your own name, contact, hosting details and PostHog key in `privacy.html` and `consent.js`.
 
 ## How a week is won
 Each day, first place on the all-languages Trending list earns 25 points, second earns 24, and so on. The most points from Monday to Sunday wins. This is not an official GitHub ranking.

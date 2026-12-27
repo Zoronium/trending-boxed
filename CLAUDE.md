@@ -17,7 +17,7 @@ A static site that shows the top GitHub Trending repo of each week as a 1990s so
 - `data.js`: generated. Never edit by hand; one JSON object per line, which `update.py` relies on
 - `scripts/update.py`: weekly scoring, topic matching, star refresh
 - `scripts/backfill.py`: one-off, added the weeks before September 2023. Not part of the regular update
-- `.github/workflows/site.yml`: updates data twice a week and deploys to GitHub Pages
+- `.github/workflows/site.yml`: updates data twice a week, tests, then moves the `live` branch. The owner's server (Caddy, over SSH as `coolify`) copies `live` every 15 minutes with `/opt/projects/caddy/gittrend-update`, run by `gittrend.timer`
 
 ## Data fields (`WEEKS`)
 `w` Monday, `n` owner/repo at the time, `p` points, `d` days listed, `b` best daily rank, `l` language, `t` description, `k` topic (a key of `SCENE`), `s` stars now, `h` stars that week, `c` created, `a` archived, `f` current name if renamed, `o` days recorded if under 7, `r` runners-up as `[repo, points, days, best, language]`. Before 2023-09-11 there is no `h`, runner-up languages are empty, and `l` and `t` are today's, from the GitHub API.
@@ -31,6 +31,7 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 ## Privacy
 - No third-party requests before the visitor presses Accept, and only to PostHog's EU host after. Fonts, scripts and images come from this site only; the smoke test checks this.
 - Never load PostHog's own script, send `location.hash`, or report a week that matches `ADULT`. Accept and Decline stay equally easy.
+- The Caddy block for this site has no visitor log and a strict Content-Security-Policy. `privacy.html` names the server's host and place; change them together.
 - PostHog keeps IP addresses, by the owner's choice. The consent notice and `privacy.html` say so; change them together with that project setting.
 - Update `privacy.html` (and its "Last updated" date) whenever something is stored, sent, or loaded from elsewhere.
 - `ADD YOUR NAME` and `ADD A CONTACT` in `privacy.html` and `ADD YOUR POSTHOG KEY` in `consent.js` are for the owner to fill in. The workflow will not deploy while any is there. Without a key there is no banner and nothing is sent.
