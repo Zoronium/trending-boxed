@@ -43,6 +43,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   let H = 300, vw = 1000, vh = 700, railW = 900, pos = N - 1, goal = N - 1, vel = 0, open = 0, openV = 0, openGoal = 0, shown = -1, running = false, last = 0, landed = -1;
   let sway = 0, swayV = 0, mark = N - 1;              // shelf rocking after a stop; the timeline marker, which glides through long jumps
   let mx = 0, my = 0, tx = 0, ty = 0, hover = -1, hint = false; // pointer tilt, the box under the pointer, "Open the box" hovered
+  let px = 0, py = 0, cx = 0, cy = 0, drag = null;    // the pointer, and the ring that trails it
   let born = Infinity, thump = -1e9;                  // time the entrance starts; time the last box landed
   const clamp = i => Math.max(0, Math.min(N - 1, i)), mid = () => clamp(Math.round(pos));
   const near = (a, b, e) => Math.abs(a - b) < e;
@@ -79,16 +80,18 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
     swayV += (Math.max(-160, Math.min(160, acc)) * 7 - sway * 190 - swayV * 11) * h; sway += swayV * h;
     mark += (pos - mark) * Math.min(1, h * 16);
     tx += (mx - tx) * Math.min(1, h * 9); ty += (my - ty) * Math.min(1, h * 9);
+    cx += (px - cx) * Math.min(1, h * 20); cy += (py - cy) * Math.min(1, h * 20);
     for (const [i, n] of nodes) part(n, i, h);
   }
   function settle() {
-    let ok = near(pos, goal, .0015) && near(vel, 0, .01) && near(open, openAim(), .002) && near(openV, 0, .02) && near(sway, 0, .02) && near(swayV, 0, .2) && near(mark, pos, .02) && near(tx, mx, .003) && near(ty, my, .003);
+    let ok = near(pos, goal, .0015) && near(vel, 0, .01) && near(open, openAim(), .002) && near(openV, 0, .02) && near(sway, 0, .02) && near(swayV, 0, .2) && near(mark, pos, .02) && near(tx, mx, .003) && near(ty, my, .003) && near(cx, px, .3) && near(cy, py, .3);
     for (const [i, n] of nodes) if (!quiet(n, i)) ok = false;
     if (!ok) return false;
     pos = mark = goal; vel = openV = sway = swayV = 0; open = openAim(); return true;
   }
   // Entrance: free fall, one small bounce, and the cardboard gives a little. Returns height (1 = off screen) and squash.
-  const DROP = 400, REST = 520;
+  const DROP = 400, REST = 520, PRINT = 440; // the cover starts printing while the box is still settling
+  const blank = (t, i) => 1 - smooth((t - DROP - 240 - i * 7 % 5 * 45) / PRINT);
   function fall(t) {
     if (t < DROP) { const k = Math.max(0, t / DROP); return [1 - k * k, 0]; }
     const u = (t - DROP) / REST, b = u / .42;
@@ -120,6 +123,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
       give += n.lidV * .0045 * w; y += n.popV * H * .006 * w; // the box recoils as the lid kicks and the disk leaves
       if (!still) {
         const time = now - born - a * 48;
+        const raw = blank(time, i); n.classList.toggle('fresh', raw > 0); if (raw > 0) { busy = true; n.style.setProperty('--raw', raw.toFixed(3)); }
         if (time < DROP + REST) { busy = true; const [high, sq] = fall(time); up += high * vh * .95 / H; give += sq; rz += Math.min(1, high) * side * 12; if (main && time >= DROP && thump < born) thump = now; }
       }
       n.style.transform = `translate3d(${p.x}px,${y + H * (.5 - up)}px,${p.z}px) rotateZ(${rz}deg) rotateX(${rx}deg) rotateY(${p.ry}deg) scale3d(${s * (1 + give * .6)},${s * (1 - give)},${s}) translateY(${-H / 2}px)`;
@@ -138,24 +142,37 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
       play(nodes.get(m)?.querySelector('.burst'), [{ transform: 'rotate(-20deg) scale(1.7)', opacity: 0 }, { transform: 'rotate(16deg) scale(.92)', opacity: 1, offset: .45 }, { transform: 'rotate(12deg) scale(1)' }], { duration: 380, easing: 'cubic-bezier(.3,0,.2,1)' });
     }
     if (timeline(now)) busy = true;
-    if (!calm || busy || now < born) requestAnimationFrame(frame); else running = false;
+    cur.style.transform = `translate(${cx}px,${cy}px)`;
+    if (!calm || busy || now < born) requestAnimationFrame(frame); else { running = false; if (document.documentElement.classList.contains('cur')) offer(document.elementFromPoint(px, py)); } // the box under a still pointer may have changed
+  }
+  // Custom cursor, for a mouse only. Fields and dialogs keep the normal one.
+  const cur = $('cur');
+  function offer(el) {
+    const box = el?.closest?.('.item'), off = !el || !!el.closest('input,select,dialog'), main = !!box && +box.dataset.i === mid();
+    const say = off || openGoal ? '' : drag?.moved > 6 ? 'Drag' : box ? (main ? 'Open' : 'Pick') : '';
+    cur.classList.toggle('off', off); $('dot').classList.toggle('off', off || !!say); cur.classList.toggle('say', !!say); cur.classList.toggle('hot', say === 'Open'); cur.classList.toggle('press', !say && !!el?.closest?.('a,button'));
+    if (say) cur.lastChild.textContent = say; // the old word stays while the sticker shrinks away
+  }
+  function follow(e) {
+    const mouse = e.pointerType === 'mouse', first = !document.documentElement.classList.contains('cur'); document.documentElement.classList.toggle('cur', mouse); if (!mouse) return;
+    px = e.clientX; py = e.clientY; if (first) { cx = px; cy = py; } $('dot').style.transform = `translate(${px}px,${py}px)`; offer(e.target);
   }
   const centre = () => vh * .39;
   const wake = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
   // Timeline: one bar per week, height = the winner's points. Bars swell around the marker and ripple when a box lands.
   function timeline(now) {
-    const r = devicePixelRatio || 1, h = chart.clientHeight, x0 = (mark + .5) / N * railW, age = (now - thump) / 1000, wave = !still && age < .7;
+    const r = devicePixelRatio || 1, h = chart.clientHeight, x0 = (mark + .5) / N * railW, age = (now - thump) / 1000, wave = !still && age < .7, grown = still ? 1e9 : now - born - 350;
     if (chart.width !== Math.round(railW * r) || chart.height !== Math.round(h * r)) { chart.width = Math.round(railW * r); chart.height = Math.round(h * r); }
     pencil.setTransform(r, 0, 0, r, 0, 0); pencil.clearRect(0, 0, railW, h); pencil.fillStyle = ink;
     const cols = Math.min(N, Math.floor(railW / 3)), cw = railW / cols; // narrow screens: several weeks share a bar, tallest wins
     for (let c = 0; c < cols; c++) {
       let top = 0; for (let j = Math.floor(c * N / cols); j < Math.max(Math.floor((c + 1) * N / cols), Math.floor(c * N / cols) + 1); j++) top = Math.max(top, WEEKS[j].p / 175);
-      const d = (c + .5) * cw - x0, swell = Math.exp(-(d * d) / 700), ring = wave ? Math.exp(-((Math.abs(d) - age * 420) ** 2) / 500) * Math.exp(-age * 5) : 0, tall = Math.min(h, top * 34 * (1 + swell * 1.1 + ring * .8));
+      const d = (c + .5) * cw - x0, swell = Math.exp(-(d * d) / 700), ring = wave ? Math.exp(-((Math.abs(d) - age * 420) ** 2) / 500) * Math.exp(-age * 5) : 0, tall = Math.min(h, top * 34 * (1 + swell * 1.1 + ring * .8)) * smooth((grown - c / cols * 700) / 420);
       pencil.globalAlpha = .45 + .5 * Math.min(1, swell + ring); pencil.fillRect(c * cw, h - tall, Math.max(1, cw - 1), tall);
     }
     $('knob').style.transform = `translateX(${x0}px)`;
-    return wave;
+    return wave || grown < 1120;
   }
   function years() {
     const first = +WEEKS[0].w.slice(0, 4), count = +WEEKS[N - 1].w.slice(0, 4) - first + 1, skip = Math.ceil(46 / (railW / count));
@@ -231,6 +248,11 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   const cnt = {}; WEEKS.forEach(w => w.l && (cnt[w.l] = (cnt[w.l] || 0) + 1));
   $('lang').innerHTML = '<option value="">All languages</option>' + Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(l => `<option value="${esc(l)}">${esc(l)} (${cnt[l]})</option>`).join('');
   $('find').addEventListener('input', list); $('lang').addEventListener('change', list);
+  $('info').onclick = () => {
+    const wins = {}, langs = {}; for (const w of WEEKS) { wins[w.n] = (wins[w.n] || 0) + 1; if (w.l) langs[w.l] = (langs[w.l] || 0) + 1; }
+    $('facts').innerHTML = [['weeks on the shelf', num(N)], ['different winners', num(Object.keys(wins).length)], ['most wins by one repo', Math.max(...Object.values(wins))], ['language that wins most', Object.keys(langs).sort((a, b) => langs[b] - langs[a])[0]]].map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join('');
+    $('about').showModal();
+  }; $('done').onclick = () => $('about').close();
   $('all').onclick = () => { list(); $('index').showModal(); }; $('shut').onclick = () => $('index').close();
   $('rows').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { $('index').close(); go(+b.dataset.go); } });
 
@@ -250,10 +272,12 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   });
 
   // Drag, wheel, keys
-  let drag = null, spin = 0;
+  let spin = 0;
+  for (const t of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(t, () => cur.classList.toggle('down', t === 'pointerdown'));
   stage.addEventListener('pointerdown', e => { if (openGoal || e.button) return; drag = { x: e.clientX, from: goal, moved: 0, px: e.clientX, pt: e.timeStamp, v: 0 }; });
   addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse' && !still) { mx = e.clientX / vw * 2 - 1; my = e.clientY / vh * 2 - 1; hover = drag ? -1 : +(e.target.closest?.('.item')?.dataset.i ?? -1); wake(); }
+    if (!still) follow(e);
     if (!drag) return; const gap = e.timeStamp - drag.pt; if (gap > 0) { drag.v = drag.v * .6 + (e.clientX - drag.px) / gap * .4; drag.px = e.clientX; drag.pt = e.timeStamp; }
     const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 6) { goal = clamp(drag.from - dx / (H * .3)); wake(); } });
   addEventListener('pointerup', e => {
@@ -262,7 +286,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
     const it = e.target.closest?.('.item'); if (!it) return;
     +it.dataset.i === Math.round(pos) ? show(true) : go(+it.dataset.i);
   });
-  document.documentElement.addEventListener('pointerleave', () => { mx = my = 0; hover = -1; wake(); });
+  document.documentElement.addEventListener('pointerleave', () => { mx = my = 0; hover = -1; document.documentElement.classList.remove('cur'); wake(); });
   addEventListener('pointercancel', () => { if (drag) { drag = null; go(Math.round(goal)); } });
   stage.addEventListener('wheel', e => { if (openGoal) return; e.preventDefault(); spin += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(spin) > 40) { go(Math.round(goal) + Math.sign(spin)); spin = 0; } }, { passive: false });
   addEventListener('keydown', e => {

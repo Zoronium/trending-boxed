@@ -1,5 +1,6 @@
-"""Drives the real page in Chromium. pip install playwright && playwright install chromium"""
-import datetime, json, pathlib, re
+"""Drives the real page in Chromium. pip install playwright && playwright install chromium
+Runs everything, or only the parts named: no-preference, reduce, pages (so they can run side by side)."""
+import datetime, json, pathlib, re, sys
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 URL = (ROOT / "index.html").as_uri()
@@ -8,13 +9,18 @@ STATE = "[document.querySelector('#name .vh, #name')?.textContent, location.hash
 
 with sync_playwright() as p:
     b = p.chromium.launch(); errors = []; sent = []
-    for reduced in ("no-preference", "reduce"):
+    run = sys.argv[1:] or ["no-preference", "reduce", "pages"]; assert {*run} <= {"no-preference", "reduce", "pages"}, run
+    for reduced in [r for r in run if r != "pages"]:
         g = b.new_context(viewport=dict(width=1100, height=720), reduced_motion=reduced).new_page()
         g.on("pageerror", lambda e: errors.append(str(e)))
         g.on("request", lambda r: sent.append(r.url))
         def at(h): g.wait_for_timeout(1600); s = g.evaluate(STATE); assert s[1] == "#w-" + h, (reduced, h, s)
         g.goto(URL + "#w-2024-02-26"); at("2024-02-26")
+        g.mouse.move(550, 280); g.wait_for_timeout(700); custom = reduced == "no-preference"
+        assert g.evaluate("[getComputedStyle(document.querySelector('.main')).cursor, getComputedStyle(document.querySelector('#cur')).opacity, document.querySelector('#cur').className]") == (["none", "1", "say hot"] if custom else ["pointer", "0", ""]), "custom cursor"
+        g.click("#info"); assert "different winners" in g.inner_text("#facts"); assert g.evaluate("getComputedStyle(document.querySelector('#done')).cursor") == "pointer"; g.keyboard.press("Escape"); g.wait_for_timeout(400)
         g.click("#next"); at("2024-03-04")
+        assert g.locator(".fresh").count() == 0, "a cover never finished printing"
         g.keyboard.press("ArrowLeft"); at("2024-02-26")
         g.fill("#date", "2024-07-11"); at("2024-07-08")
         g.mouse.move(550, 280); g.mouse.down(); g.mouse.move(420, 280, steps=12); g.wait_for_timeout(150); g.mouse.up(); g.wait_for_timeout(1500)
@@ -43,27 +49,28 @@ with sync_playwright() as p:
         assert idle == 0, f"animation loop still running when idle ({idle} frames)"
         g.set_viewport_size(dict(width=360, height=740)); g.wait_for_timeout(600)
         assert g.evaluate("document.documentElement.scrollWidth") <= 360, "sideways scroll on a phone"
-    g = b.new_context(viewport=dict(width=360, height=740), java_script_enabled=False).new_page()
-    g.on("request", lambda r: sent.append(r.url))
-    g.goto((ROOT / "privacy.html").as_uri()); g.wait_for_timeout(1000)
-    assert g.evaluate("document.documentElement.scrollWidth") <= 360, "sideways scroll on the privacy page"
-    # Visitor counts, with a made-up key and PostHog replaced by a stub
-    c = b.new_context(viewport=dict(width=360, height=740)); posts = []
-    code = (ROOT / "consent.js").read_text(encoding="utf-8"); key = re.search(r"const PH = '(.*?)'", code)[1]
-    c.route("**/consent.js", lambda r: r.fulfill(body=code.replace(key, "phc_test"), content_type="text/javascript"))
-    c.route("https://eu.i.posthog.com/**", lambda r: (posts.append(r.request.post_data_json), r.fulfill(status=200, body="{}", headers={"access-control-allow-origin": "*"})))
-    g = c.new_page(); g.on("pageerror", lambda e: errors.append(str(e)))
-    stored = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
-    def box(week): g.goto("about:blank"); g.goto(URL + "#w-" + week); g.wait_for_timeout(700); g.evaluate("document.querySelector('#open').click()"); g.wait_for_timeout(500)
-    box("2024-07-08"); assert not posts and g.evaluate(stored) == "[{},{}]", "something was sent or stored before a choice"
-    assert g.evaluate("(([a, b]) => a.offsetWidth > 60 && a.offsetHeight === b.offsetHeight && getComputedStyle(a).background === getComputedStyle(b).background)([...document.querySelectorAll('#ask button')])"), "Decline must be as easy as Accept"
-    g.click("#ask [data-stats=no]"); box("2024-07-08"); assert not posts and g.locator("#ask").count() == 0, "declining was not respected"
-    g.goto((ROOT / "privacy.html").as_uri()); g.click("[data-stats=yes]"); g.wait_for_timeout(300); assert [x["event"] for x in posts] == ["$pageview"], posts
-    box("2024-07-08"); box("2019-07-01"); assert [x["event"] for x in posts[1:]] == ["$pageview", "box opened", "$pageview"], posts
-    assert posts[2]["properties"]["week"] == "2024-07-08" and not re.search("2019-07-01|deepnude|#w", json.dumps(posts), re.I), "an explicit title was reported"
-    assert len({x["distinct_id"] for x in posts}) == 1 and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", posts[0]["distinct_id"]), posts[0]
-    n = len(posts); g.goto((ROOT / "privacy.html").as_uri()); g.wait_for_timeout(300); g.click("[data-stats=no]"); box("2024-07-08")
-    assert len(posts) == n + 1 and "visit" not in g.evaluate(stored), "withdrawing did not stop the counting"
+    if "pages" in run:
+        g = b.new_context(viewport=dict(width=360, height=740), java_script_enabled=False).new_page()
+        g.on("request", lambda r: sent.append(r.url))
+        g.goto((ROOT / "privacy.html").as_uri()); g.wait_for_timeout(1000)
+        assert g.evaluate("document.documentElement.scrollWidth") <= 360, "sideways scroll on the privacy page"
+        # Visitor counts, with a made-up key and PostHog replaced by a stub
+        c = b.new_context(viewport=dict(width=360, height=740)); posts = []
+        code = (ROOT / "consent.js").read_text(encoding="utf-8"); key = re.search(r"const PH = '(.*?)'", code)[1]
+        c.route("**/consent.js", lambda r: r.fulfill(body=code.replace(key, "phc_test"), content_type="text/javascript"))
+        c.route("https://eu.i.posthog.com/**", lambda r: (posts.append(r.request.post_data_json), r.fulfill(status=200, body="{}", headers={"access-control-allow-origin": "*"})))
+        g = c.new_page(); g.on("pageerror", lambda e: errors.append(str(e)))
+        stored = "JSON.stringify([{...localStorage}, {...sessionStorage}])"
+        def box(week): g.goto("about:blank"); g.goto(URL + "#w-" + week); g.wait_for_timeout(700); g.evaluate("document.querySelector('#open').click()"); g.wait_for_timeout(500)
+        box("2024-07-08"); assert not posts and g.evaluate(stored) == "[{},{}]", "something was sent or stored before a choice"
+        assert g.evaluate("(([a, b]) => a.offsetWidth > 60 && a.offsetHeight === b.offsetHeight && getComputedStyle(a).background === getComputedStyle(b).background)([...document.querySelectorAll('#ask button')])"), "Decline must be as easy as Accept"
+        g.click("#ask [data-stats=no]"); box("2024-07-08"); assert not posts and g.locator("#ask").count() == 0, "declining was not respected"
+        g.goto((ROOT / "privacy.html").as_uri()); g.click("[data-stats=yes]"); g.wait_for_timeout(300); assert [x["event"] for x in posts] == ["$pageview"], posts
+        box("2024-07-08"); box("2019-07-01"); assert [x["event"] for x in posts[1:]] == ["$pageview", "box opened", "$pageview"], posts
+        assert posts[2]["properties"]["week"] == "2024-07-08" and not re.search("2019-07-01|deepnude|#w", json.dumps(posts), re.I), "an explicit title was reported"
+        assert len({x["distinct_id"] for x in posts}) == 1 and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", posts[0]["distinct_id"]), posts[0]
+        n = len(posts); g.goto((ROOT / "privacy.html").as_uri()); g.wait_for_timeout(300); g.click("[data-stats=no]"); box("2024-07-08")
+        assert len(posts) == n + 1 and "visit" not in g.evaluate(stored), "withdrawing did not stop the counting"
     away = [u for u in sent if not u.startswith(LOCAL)]
     assert sent and not away, f"requests leave the site without consent: {away}"
     assert not errors, errors

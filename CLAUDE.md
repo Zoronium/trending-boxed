@@ -5,7 +5,7 @@ A static site that shows the top GitHub Trending repo of each week as a 1990s so
 ## Commands
 - Run: `python -m http.server 8000`, or just open `index.html`
 - Test data and updater: `python -m unittest discover tests`
-- Test the page: `python tests/smoke.py` (needs Playwright with Chromium)
+- Test the page: `python tests/smoke.py` (needs Playwright with Chromium). Name parts to run them side by side: `no-preference`, `reduce`, `pages`
 - Update data: `python scripts/update.py` (set `GITHUB_TOKEN`; `--no-stars` skips the API)
 
 ## Files
@@ -42,6 +42,8 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 - Boxes pivot on their base and rise by `up` (a fraction of H). The shadow reads `--up` and stays on the shelf, so lift boxes with `up`, not `y`.
 - Movement has weight, controls do not: no overshoot on buttons, dialogs or text.
 - The loop must stop when idle. `settle()` and `quiet()` decide that, so add any new spring to one of them. The smoke test checks this.
+- Opening: `fall()` drops plain cardboard boxes, `blank()` then prints each cover by sliding `.raw` down, and the timeline grows. It plays once, from `born`.
+- Custom cursor (`follow()`, `offer()`): the dot is the exact pointer, only the ring trails. Mouse only, off under reduced motion; fields and dialogs keep the normal cursor.
 - One-off effects (letters, burst, detail list) use CSS keyframes, transitions or `play()`. The falling entrance is `fall()`.
 - Everything is off under `prefers-reduced-motion`; `still` holds that flag.
 - `.item` opacity below 1 flattens its 3D. Never fade the main box while it is open.
