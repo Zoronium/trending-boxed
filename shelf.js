@@ -51,12 +51,14 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   const play = (el, frames, o) => { if (!still && el) el.animate(frames, { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards', ...o }); };
 
   // Every box owns its lid, disk and shutter, so one can close while the next opens. Each part waits for the one before it, both ways.
-  const PARTS = { lid: [170, 15], pop: [105, 13.5], shut: [240, 25] }; // stiffness, damping
+  // In order: the seal peels, the lid lifts, the side flaps fold out, the disk rises, its shutter slides. Slow on purpose.
+  const PARTS = { seal: [80, 16], lid: [40, 11.5], wing: [75, 14.5], pop: [32, 10.4], shut: [130, 21] }; // stiffness, damping
   function aims(n, i) {
-    const on = openGoal && i === goal, set = on && open > .7 && near(goal, pos, .04);
-    if (still) return { lid: +!!on, pop: +!!on, shut: +!!on };
+    const on = openGoal && i === goal, set = on && open > .9 && near(goal, pos, .04);
+    if (still) return Object.fromEntries(Object.keys(PARTS).map(k => [k, +!!on]));
     const peek = on || !openGoal && near(goal, pos, .1) && i === mid() && (hint || hover === i);
-    return { lid: set || n.pop > .15 ? 1 : peek ? .13 : 0, pop: +(set && n.lid > .6), shut: +(set && n.pop > .8) };
+    const out = n.pop > .15, folded = out || n.wing > .1; // what still blocks the way on closing
+    return { seal: set || folded || n.lid > .05 ? 1 : peek ? .45 : 0, lid: +(folded || set && n.seal > .85), wing: +(out || set && n.lid > .7), pop: +(set && n.wing > .7), shut: +(set && n.pop > .9) };
   }
   const lift = (n, i) => +(i === hover && i !== mid() && !openGoal);
   function part(n, i, h) {
@@ -106,7 +108,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
     for (const [i, n] of nodes) if (i < lo || i > hi) { n.remove(); nodes.delete(i); }
     for (let i = lo; i <= hi; i++) {
       let n = nodes.get(i);
-      if (!n) { n = document.createElement('div'); n.className = 'item'; n.dataset.i = i; n.innerHTML = '<div class="shade"></div>' + make(WEEKS[i], i); Object.assign(n, { lift: 0, lid: 0, lidV: 0, pop: 0, popV: 0, shut: 0, shutV: 0 }); stage.append(n); nodes.set(i, n); if (still) busy = true; }
+      if (!n) { n = document.createElement('div'); n.className = 'item'; n.dataset.i = i; n.innerHTML = '<div class="shade"></div>' + make(WEEKS[i], i); n.lift = 0; for (const k in PARTS) n[k] = n[k + 'V'] = 0; stage.append(n); nodes.set(i, n); if (still) busy = true; }
       const o = i - pos, a = Math.abs(o), side = Math.sign(o), t = Math.min(a, 1), e = t * t * (3 - 2 * t), w = 1 - e, main = i === m;
       const p = place({ side, t, e, far: Math.max(a - 1, 0), H, vw, vh });
       let up = 0, y = 0, rx = 0, rz = 0, s = 1, give = 0; // up = height off the shelf, as a fraction of H
@@ -119,7 +121,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
       up += n.lift * .07; p.z += n.lift * H * .16; p.x -= side * n.lift * H * .03; p.ry += side * n.lift * 13;
       // Detail view: the whole shelf slides over, neighbours part, the box tips forward and opens
       if (wide) { p.x += open * vw * .22; y += open * H * .37; s += open * w * .06; } else { y += open * (92 + H * .25 - centre()); s -= open * w * .5; }
-      p.x += side * e * open * vw * .4; p.ry -= open * w * 20; rx -= open * w * 13 + n.pop * w * 4;
+      p.x += side * e * open * vw * .4; p.ry -= open * w * 20; rx -= open * w * 13 + n.lid * w * 5; rz += n.sealV * w * .22; // it leans in so you can see inside, and gives a little as the seal tears
       give += n.lidV * .0045 * w; y += n.popV * H * .006 * w; // the box recoils as the lid kicks and the disk leaves
       if (!still) {
         const time = now - born - a * 48;
@@ -128,7 +130,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
       }
       n.style.transform = `translate3d(${p.x}px,${y + H * (.5 - up)}px,${p.z}px) rotateZ(${rz}deg) rotateX(${rx}deg) rotateY(${p.ry}deg) scale3d(${s * (1 + give * .6)},${s * (1 - give)},${s}) translateY(${-H / 2}px)`;
       n.style.zIndex = 500 - Math.round(a * 20); // boxes do not share a 3D space, so nearer ones must be put on top
-      n.style.opacity = Math.max(0, Math.min(1, reach - a)) * (1 - smooth(open * e * 1.7));
+      n.style.setProperty('--fade', (Math.max(0, Math.min(1, reach - a)) * (1 - smooth(open * e * 1.7))).toFixed(3)); // fades each side, as fading the whole box would flatten it
       n.style.pointerEvents = !main && open > .3 ? 'none' : '';
       n.style.setProperty('--t', (e * (1 - n.lift * .8)).toFixed(3)); n.style.setProperty('--up', up.toFixed(3));
       n.classList.toggle('main', main); n.classList.toggle('unboxed', n.lid > .01);

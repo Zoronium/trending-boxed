@@ -13,5 +13,8 @@ To host your own copy, serve `index.html`, `privacy.html`, `consent.js`, `shelf.
 ## How a week is won
 Each day, first place on the all-languages Trending list earns 25 points, second earns 24, and so on. The most points from Monday to Sunday wins. This is not an official GitHub ranking.
 
+## License
+The code is under the [MIT License](LICENSE). The fonts keep their own licence, and repo names and descriptions belong to their owners.
+
 ## Credits
 Daily lists: [github-trending-archive](https://github.com/antonkomarev/github-trending-archive) (MIT). Before September 2023: [github-top-projects](https://huggingface.co/datasets/ronantakizawa/github-top-projects) (MIT) and the [Wayback Machine](https://web.archive.org). Some historical star counts: [Leko/github-trending-archive](https://github.com/Leko/github-trending-archive). Fonts, self-hosted in `fonts/` under the [SIL Open Font License 1.1](fonts/LICENSE.txt): Familjen Grotesk, Bowlby One, Bungee, Black Ops One, Anton, Righteous and Alfa Slab One. Not affiliated with GitHub.

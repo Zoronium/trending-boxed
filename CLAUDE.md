@@ -37,8 +37,8 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 - `ADD YOUR NAME` and `ADD A CONTACT` in `privacy.html` and `ADD YOUR POSTHOG KEY` in `consent.js` are for the owner to fill in. The workflow will not deploy while any is there. Without a key there is no banner and nothing is sent.
 
 ## Motion
-- One `frame()` loop drives everything from springs. Shared ones are in `step()`: `pos`, `open`, `sway` (rocking after a stop), `mark` (timeline marker). Each box owns `lid`, `pop` and `shut` in `part()`. Physics runs in fixed 120 Hz steps.
-- Opening is a sequence, not a timeline: `aims()` makes each part wait for the one before (box, lid, disk, shutter) and reverses it on close, 1.7 times quicker. Tune it there, never with delays.
+- One `frame()` loop drives everything from springs. Shared ones are in `step()`: `pos`, `open`, `sway` (rocking after a stop), `mark` (timeline marker). Each box owns `seal`, `lid`, `wing`, `pop` and `shut` in `part()`. Physics runs in fixed 120 Hz steps.
+- Opening is a sequence, not a timeline: `aims()` makes each part wait for the one before (box, seal, lid, side flaps, disk, shutter) and reverses it on close, 1.7 times quicker. Tune it there, never with delays.
 - Boxes pivot on their base and rise by `up` (a fraction of H). The shadow reads `--up` and stays on the shelf, so lift boxes with `up`, not `y`.
 - Movement has weight, controls do not: no overshoot on buttons, dialogs or text.
 - The loop must stop when idle. `settle()` and `quiet()` decide that, so add any new spring to one of them. The smoke test checks this.
@@ -46,7 +46,7 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 - Custom cursor (`follow()`, `offer()`): the dot is the exact pointer, only the ring trails. Mouse only, off under reduced motion; fields and dialogs keep the normal cursor.
 - One-off effects (letters, burst, detail list) use CSS keyframes, transitions or `play()`. The falling entrance is `fall()`.
 - Everything is off under `prefers-reduced-motion` unless the visitor presses "Turn on animations" (`motion=on` in local storage). The script at the top of `index.html` decides and sets the class `still`; use that class or the `still` flag, never the media query.
-- `.item` opacity below 1 flattens its 3D. Never fade the main box while it is open.
+- `.item` opacity below 1 flattens its 3D, so boxes fade through `--fade` on each side instead.
 - Only about 25 boxes exist in the DOM at once.
 
 ## Gotchas

@@ -31,7 +31,10 @@ with sync_playwright() as p:
         g.fill("#date", "2024-07-11"); at("2024-07-08")
         g.mouse.move(550, 280); g.mouse.down(); g.mouse.move(420, 280, steps=12); g.wait_for_timeout(150); g.mouse.up(); g.wait_for_timeout(1500)
         assert g.evaluate("location.hash") > "#w-2024-07-08", "drag did not move the shelf"
-        g.mouse.click(550, 280); g.wait_for_timeout(2600); assert g.evaluate("document.body.className") == "opened"
+        order = g.evaluate("""new Promise(r => { const seen = [], n = document.querySelector('.main'); document.querySelector('#open').click(); const t = performance.now();
+          (function f() { for (const k of ['seal', 'lid', 'wing', 'pop', 'shut']) if (n[k] > .5 && !seen.includes(k)) seen.push(k); seen.length < 5 && performance.now() - t < 6000 ? requestAnimationFrame(f) : r([seen.join(), performance.now() - t]); })(); })""")
+        assert order[0] == "seal,lid,wing,pop,shut" and (reduced == "reduce" or 1200 < order[1] < 4500), f"the box must open step by step: {order}"
+        g.wait_for_timeout(900); assert g.evaluate("document.body.className") == "opened"
         assert g.locator(".main.unboxed .gift").is_visible(), "box did not open"
         crushed = g.evaluate("""new Promise(r => { let bad = 0; const t = performance.now(); document.querySelector('#close').click();
           (function f() { const n = document.querySelector('.main'); if (n.pop > .2 && n.lid < .8) bad++; performance.now() - t < 1200 ? requestAnimationFrame(f) : r(bad); })(); })""")
