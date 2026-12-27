@@ -38,7 +38,7 @@ function split(name, max) {
 }
 
 function Shelf({ make, place, size, faces, reach = 12 }) {
-  const N = WEEKS.length, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const N = WEEKS.length, still = document.documentElement.classList.contains('still');
   const stage = $('stage'), nodes = new Map(), chart = $('bars'), pencil = chart.getContext('2d'), ink = getComputedStyle(document.documentElement).getPropertyValue('--ink');
   let H = 300, vw = 1000, vh = 700, railW = 900, pos = N - 1, goal = N - 1, vel = 0, open = 0, openV = 0, openGoal = 0, shown = -1, running = false, last = 0, landed = -1;
   let sway = 0, swayV = 0, mark = N - 1;              // shelf rocking after a stop; the timeline marker, which glides through long jumps
@@ -248,6 +248,9 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   const cnt = {}; WEEKS.forEach(w => w.l && (cnt[w.l] = (cnt[w.l] || 0) + 1));
   $('lang').innerHTML = '<option value="">All languages</option>' + Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(l => `<option value="${esc(l)}">${esc(l)} (${cnt[l]})</option>`).join('');
   $('find').addEventListener('input', list); $('lang').addEventListener('change', list);
+  // The device asks for less motion, but the visitor may choose otherwise. Reloading plays the opening.
+  $('motion').textContent = still ? 'Animations are off. Turn on' : 'Animations are on. Turn off';
+  $('motion').onclick = $('move').onclick = () => { try { still ? localStorage.setItem('motion', 'on') : localStorage.removeItem('motion'); } catch {} location.reload(); };
   $('info').onclick = () => {
     const wins = {}, langs = {}; for (const w of WEEKS) { wins[w.n] = (wins[w.n] || 0) + 1; if (w.l) langs[w.l] = (langs[w.l] || 0) + 1; }
     $('facts').innerHTML = [['weeks on the shelf', num(N)], ['different winners', num(Object.keys(wins).length)], ['most wins by one repo', Math.max(...Object.values(wins))], ['language that wins most', Object.keys(langs).sort((a, b) => langs[b] - langs[a])[0]]].map(([t, d]) => `<div><dt>${t}</dt><dd>${esc(d)}</dd></div>`).join('');
@@ -297,7 +300,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   });
   const fromHash = () => { const m = /^#w-(\d{4}-\d\d-\d\d)$/.exec(location.hash), i = m ? WEEKS.findIndex(w => w.w === m[1]) : -1; if (i >= 0) go(i, false); return i >= 0; };
   addEventListener('hashchange', fromHash);
-  function resize() { vw = stage.clientWidth; vh = innerHeight; H = size(vw, vh); railW = chart.clientWidth; years(); document.documentElement.style.setProperty('--H', H + 'px'); wake(); }
+  function resize() { vw = stage.clientWidth; vh = innerHeight; const fair = size(vw, vh); if (shown < 0) caption(mid()); H = Math.max(fair * .6, Math.min(fair, ($('name').closest('.cap').offsetTop - centre()) * 1.85)); railW = chart.clientWidth; years(); document.documentElement.style.setProperty('--H', H + 'px'); wake(); }
   addEventListener('resize', resize); $('detail').inert = true; resize(); if (fromHash()) pos = mark = goal; vel = 0; wake();
   // Lettering is sized by measuring it, so redraw once the real fonts are in
   Promise.race([Promise.allSettled(faces.map(f => document.fonts.load('40px ' + f))), new Promise(r => setTimeout(r, 2500))]).then(() => { nodes.forEach(n => n.remove()); nodes.clear(); born = performance.now() + 60; wake(); });

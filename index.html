@@ -4,6 +4,10 @@
 <meta name="description" content="Browse the top GitHub Trending repo of every week as a 1990s software box, then open it for its stars and runners-up.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<script>{ // Still when the device asks for less motion, unless the visitor turned animations on here
+  const less = matchMedia('(prefers-reduced-motion:reduce)').matches; let on = false; try { on = localStorage.getItem('motion') === 'on'; } catch {}
+  document.documentElement.classList.toggle('less', less); document.documentElement.classList.toggle('still', less && !on);
+}</script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* Hallmark · redesign: polish · scope: app · theme: brand (yellow computer store) · signature: the box that opens and gives up its disk */
@@ -12,7 +16,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--ui);overflow:clip;--open:0}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+:root:not(.less) #motion,:root:not(.still) #move{display:none}@media(max-width:820px){#move{display:none}}
 </style></head><body>
 <style>
 #front{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;opacity:calc(1 - var(--open)*1.4)}
@@ -49,12 +54,12 @@ header,.cap,.rail{position:relative;z-index:3}
 <div id="year" class="big" aria-hidden="true"></div><div id="week" class="big" aria-hidden="true"></div>
 <div id="stage" aria-hidden="true"></div>
 <main id="front">
-<header><h1>Trending, boxed</h1><label><input type="date" id="date" aria-label="Jump to a date"></label><button id="all">All weeks</button><button id="info">About</button></header>
+<header><h1>Trending, boxed</h1><label><input type="date" id="date" aria-label="Jump to a date"></label><button id="all">All weeks</button><button id="info">About</button><button id="move">Turn on animations</button></header>
 <div class="cap"><button id="prev" class="arr" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button>
 <div aria-live="polite"><h2 id="name"></h2><p id="who"></p><p id="when"></p><button id="open" class="btn">Open the box</button></div>
 <button id="next" class="arr" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div>
 <div class="rail"><input id="scrub" type="range" min="0" step="1" aria-label="Week"><canvas id="bars" aria-hidden="true"></canvas><div id="years"></div><div id="knob"></div>
-<p class="src">Weekly winner by points: 25 for first place on a day, 24 for second, and so on. Daily lists from <a href="https://github.com/antonkomarev/github-trending-archive" target="_blank" rel="noopener">github-trending-archive</a> and, before September 2023, <a href="https://huggingface.co/datasets/ronantakizawa/github-top-projects" target="_blank" rel="noopener">github-top-projects</a> and the Wayback Machine. Stars as of <span id="asof"></span>. <button id="adult" class="lnk"></button> <a href="privacy.html">Privacy</a></p></div>
+<p class="src">Weekly winner by points: 25 for first place on a day, 24 for second, and so on. Daily lists from <a href="https://github.com/antonkomarev/github-trending-archive" target="_blank" rel="noopener">github-trending-archive</a> and, before September 2023, <a href="https://huggingface.co/datasets/ronantakizawa/github-top-projects" target="_blank" rel="noopener">github-top-projects</a> and the Wayback Machine. Stars as of <span id="asof"></span>. <button id="motion" class="lnk"></button> <button id="adult" class="lnk"></button> <a href="privacy.html">Privacy</a></p></div>
 </main>
 <style>
 #detail{position:fixed;inset:0 auto 0 0;width:min(52vw,760px);padding:18px 3vw 40px max(3vw,16px);overflow:auto;z-index:4;opacity:calc(var(--open)*2 - 1);transform:translateX(calc((1 - var(--open))*-40px));visibility:hidden}.opened #detail{visibility:visible}

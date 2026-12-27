@@ -17,7 +17,7 @@ A static site that shows the top GitHub Trending repo of each week as a 1990s so
 - `data.js`: generated. Never edit by hand; one JSON object per line, which `update.py` relies on
 - `scripts/update.py`: weekly scoring, topic matching, star refresh
 - `scripts/backfill.py`: one-off, added the weeks before September 2023. Not part of the regular update
-- `.github/workflows/site.yml`: updates data twice a week, tests, then moves the `live` branch. The owner's server (Caddy, over SSH as `coolify`) copies `live` every 15 minutes with `/opt/projects/caddy/gittrend-update`, run by `gittrend.timer`
+- `.github/workflows/site.yml`: updates data twice a week, tests, then moves the `live` branch. The owner's server (Caddy, over SSH as `coolify`) copies `live` every 15 minutes with `/opt/projects/caddy/gittrend-update`, run by `gittrend.timer`. That script also adds `?v=<commit>` to the script and font links, because Cloudflare lets browsers keep them for 4 hours
 
 ## Data fields (`WEEKS`)
 `w` Monday, `n` owner/repo at the time, `p` points, `d` days listed, `b` best daily rank, `l` language, `t` description, `k` topic (a key of `SCENE`), `s` stars now, `h` stars that week, `c` created, `a` archived, `f` current name if renamed, `o` days recorded if under 7, `r` runners-up as `[repo, points, days, best, language]`. Before 2023-09-11 there is no `h`, runner-up languages are empty, and `l` and `t` are today's, from the GitHub API.
@@ -45,7 +45,7 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 - Opening: `fall()` drops plain cardboard boxes, `blank()` then prints each cover by sliding `.raw` down, and the timeline grows. It plays once, from `born`.
 - Custom cursor (`follow()`, `offer()`): the dot is the exact pointer, only the ring trails. Mouse only, off under reduced motion; fields and dialogs keep the normal cursor.
 - One-off effects (letters, burst, detail list) use CSS keyframes, transitions or `play()`. The falling entrance is `fall()`.
-- Everything is off under `prefers-reduced-motion`; `still` holds that flag.
+- Everything is off under `prefers-reduced-motion` unless the visitor presses "Turn on animations" (`motion=on` in local storage). The script at the top of `index.html` decides and sets the class `still`; use that class or the `still` flag, never the media query.
 - `.item` opacity below 1 flattens its 3D. Never fade the main box while it is open.
 - Only about 25 boxes exist in the DOM at once.
 

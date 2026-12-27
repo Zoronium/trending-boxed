@@ -16,6 +16,11 @@ with sync_playwright() as p:
         g.on("request", lambda r: sent.append(r.url))
         def at(h): g.wait_for_timeout(1600); s = g.evaluate(STATE); assert s[1] == "#w-" + h, (reduced, h, s)
         g.goto(URL + "#w-2024-02-26"); at("2024-02-26")
+        if reduced == "reduce": # animations can be turned on by hand, and off again
+            g.click("#move"); g.wait_for_timeout(500); assert g.locator(".fresh").count() > 0, "the opening did not play"
+            at("2024-02-26"); g.mouse.move(550, 280); g.wait_for_timeout(500); assert g.evaluate("document.querySelector('#cur').className") == "say hot"
+            g.click("#motion"); at("2024-02-26"); assert g.locator("#move").is_visible() and g.evaluate("localStorage.length") == 0, "animations did not turn off"
+        else: assert not g.locator("#move, #motion >> visible=true").count(), "the motion switch is only for devices that ask for less"
         g.mouse.move(550, 280); g.wait_for_timeout(700); custom = reduced == "no-preference"
         assert g.evaluate("[getComputedStyle(document.querySelector('.main')).cursor, getComputedStyle(document.querySelector('#cur')).opacity, document.querySelector('#cur').className]") == (["none", "1", "say hot"] if custom else ["pointer", "0", ""]), "custom cursor"
         g.click("#info"); assert "different winners" in g.inner_text("#facts"); assert g.evaluate("getComputedStyle(document.querySelector('#done')).cursor") == "pointer"; g.keyboard.press("Escape"); g.wait_for_timeout(400)
@@ -47,7 +52,9 @@ with sync_playwright() as p:
         g.click("#close"); g.wait_for_timeout(1800); g.click("#adult"); g.wait_for_timeout(1500); assert not g.evaluate(leak), "titles did not hide again"
         idle = g.evaluate("new Promise(r => { let n = 0; const o = requestAnimationFrame; window.requestAnimationFrame = f => { n++; return o(f); }; setTimeout(() => r(n), 800); })")
         assert idle == 0, f"animation loop still running when idle ({idle} frames)"
-        g.set_viewport_size(dict(width=360, height=740)); g.wait_for_timeout(600)
+        for w, h in ((1280, 800), (900, 700), (390, 844), (360, 740)):
+            g.set_viewport_size(dict(width=w, height=h)); g.wait_for_timeout(600)
+            assert g.evaluate("document.querySelector('.main .cover').getBoundingClientRect().bottom - document.querySelector('.cap').getBoundingClientRect().top") <= 6, f"the title covers the box at {w}x{h}"
         assert g.evaluate("document.documentElement.scrollWidth") <= 360, "sideways scroll on a phone"
     if "pages" in run:
         g = b.new_context(viewport=dict(width=360, height=740), java_script_enabled=False).new_page()
