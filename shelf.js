@@ -301,7 +301,7 @@ function Shelf({ make, place, size, faces, reach = 12 }) {
   const fromHash = () => { const m = /^#w-(\d{4}-\d\d-\d\d)$/.exec(location.hash), i = m ? WEEKS.findIndex(w => w.w === m[1]) : -1; if (i >= 0) go(i, false); return i >= 0; };
   addEventListener('hashchange', fromHash);
   function resize() { vw = stage.clientWidth; vh = innerHeight; const fair = size(vw, vh); if (shown < 0) caption(mid()); H = Math.max(fair * .6, Math.min(fair, ($('name').closest('.cap').offsetTop - centre()) * 1.85)); railW = chart.clientWidth; years(); document.documentElement.style.setProperty('--H', H + 'px'); wake(); }
-  addEventListener('resize', resize); $('detail').inert = true; resize(); if (fromHash()) pos = mark = goal; vel = 0; wake();
+  addEventListener('resize', resize); $('detail').inert = true; if (fromHash()) pos = mark = goal; vel = 0; resize(); // the week first, so the title is written once
   // Lettering is sized by measuring it, so redraw once the real fonts are in
   Promise.race([Promise.allSettled(faces.map(f => document.fonts.load('40px ' + f))), new Promise(r => setTimeout(r, 2500))]).then(() => { nodes.forEach(n => n.remove()); nodes.clear(); born = performance.now() + 60; wake(); });
 }

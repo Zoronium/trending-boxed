@@ -23,6 +23,7 @@ with sync_playwright() as p:
         else: assert not g.locator("#move, #motion >> visible=true").count(), "the motion switch is only for devices that ask for less"
         g.mouse.move(550, 280); g.wait_for_timeout(700); custom = reduced == "no-preference"
         assert g.evaluate("[getComputedStyle(document.querySelector('.main')).cursor, getComputedStyle(document.querySelector('#cur')).opacity, document.querySelector('#cur').className]") == (["none", "1", "say hot"] if custom else ["pointer", "0", ""]), "custom cursor"
+        assert g.evaluate("[...document.querySelectorAll('.me a')].map(a => a.href + (a.offsetWidth >= 44))") == ["https://github.com/Zoroniumtrue", "https://advaitjain.com/true"], "profile links"
         g.click("#info"); assert "different winners" in g.inner_text("#facts"); assert g.evaluate("getComputedStyle(document.querySelector('#done')).cursor") == "pointer"; g.keyboard.press("Escape"); g.wait_for_timeout(400)
         g.click("#next"); at("2024-03-04")
         assert g.locator(".fresh").count() == 0, "a cover never finished printing"

@@ -55,7 +55,7 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 - Titles are sized by measuring text, so fonts must load first (`faces`, then a redraw).
 - `#front` sits over the shelf with `pointer-events: none`; new controls in it need `pointer-events: auto`.
 - Repo names and descriptions are untrusted text. Put them through `esc()`.
-- Don't use GitHub's logo or real product box art.
+- Don't use GitHub's logo or real product box art on the boxes or as branding. The one GitHub mark is the owner's profile link (`.me`), by the owner's choice.
 
 ## Ideas not built
 Floppy-disk theme as a switch; share image per week; sound; weeks before November 2018 (the Wayback Machine has under 4 days for most of them, so it needs a "lost week" box).
