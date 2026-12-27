@@ -31,7 +31,7 @@ Explicit titles: `ADULT` in `shelf.js` matches names and descriptions. Until the
 ## Privacy
 - No third-party requests before the visitor presses Accept, and only to PostHog's EU host after. Fonts, scripts and images come from this site only; the smoke test checks this.
 - Never load PostHog's own script, send `location.hash`, or report a week that matches `ADULT`. Accept and Decline stay equally easy.
-- The Caddy block for this site has no visitor log and a strict Content-Security-Policy. `privacy.html` names the server's host and place; change them together.
+- The Caddy block for this site has no visitor log and a strict Content-Security-Policy. `privacy.html` names the server's host and place, and Cloudflare, which proxies the domain; change them together. The `email_off` comments there stop Cloudflare from replacing the address with a script.
 - PostHog keeps IP addresses, by the owner's choice. The consent notice and `privacy.html` say so; change them together with that project setting.
 - Update `privacy.html` (and its "Last updated" date) whenever something is stored, sent, or loaded from elsewhere.
 - `ADD YOUR NAME` and `ADD A CONTACT` in `privacy.html` and `ADD YOUR POSTHOG KEY` in `consent.js` are for the owner to fill in. The workflow will not deploy while any is there. Without a key there is no banner and nothing is sent.
